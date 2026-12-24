@@ -67,18 +67,44 @@ Details and caveats are in [RESULTS.md](RESULTS.md). **The strategy loses money 
 - LOBSTER match: 100% on all 10 levels **when the book is resynchronised from the LOBSTER orderbook file**, needed because level-10 data omits activity outside the window. Without resync: AMZN 93.38%, MSFT 99.76% across all levels; 100% at the best price for both.
 - Latency sweep over 12 LOBSTER sessions, 10 us to 5 ms: PnL went from -$2,493 to -$3,419, but not steadily. The half-cost point of 97 us is uncertain (bootstrap range 80-358 us).
 - Strategy settings were tuned on the same two LOBSTER days that are reported; there is no out-of-sample day.
-- Latency is applied to outgoing orders only; market data is assumed to arrive instantly.
+- The figures above apply latency to outgoing orders only. A market-data delay can now be added (see Updates).
 - Fill probability does not fall smoothly as the queue ahead grows. This has not been explained.
 
 ## Updates
 
-Original project by Shubhanshu Mishra. Changes in this copy (December 2026) are **documentation only**; no code or results changed.
+Original project by Shubhanshu Mishra. Changes in this copy (December 2026):
+
+**Code**
+
+- **Market-data latency.** New `--feed-latency-us` option (`ReplayConfig::feed_latency_ns`, default 0). A decision uses the book as it was that long before the order is sent. Own fills are still known immediately. Because of this, feed and order delay simply add up for quotes.
+- **Linux build fix.** `std::max` mixed `long` and `long long` in `replay.cpp`, so GCC would not compile it.
+- Added a test for the new latency option.
+- Added CI (`.github/workflows/ci.yml`): build, tests, data download and latency sweeps on Ubuntu 24.04.
+
+**Documentation**
 
 - Replaced the previous summary bullets with a results summary that states its limits.
 - The 100% book match now says it depends on resynchronisation, with the figures without it.
 - The 97 us latency figure now shows its uncertainty and that PnL does not fall steadily.
-- Noted the in-sample tuning, the one-way latency model, the short live recordings and the unexplained fill curve.
+- Noted the in-sample tuning, the short live recordings and the unexplained fill curve.
 - Removed resume wording from `RESULTS.md`.
+
+**How these changes were checked**
+
+- Linux CI: 17 C++ tests (including the full-day LOBSTER checks) and 2 Python tests pass.
+- With no feed delay, the AMZN and MSFT sweep summaries are identical to the published ones.
+
+**Effect of market-data delay** (PnL in USD, pooled over 12 LOBSTER sessions)
+
+| order latency | no feed delay | 100 us | 1,000 us |
+|---:|---:|---:|---:|
+| 10 us | -2,493 | -3,068 | -3,471 |
+| 110 us | -3,068 | -3,354 | -3,450 |
+| 465 us | -2,825 | -2,951 | -2,971 |
+| 1,950 us | -3,598 | -3,681 | -3,976 |
+| 5,000 us | -3,419 | -3,233 | -3,234 |
+
+Delay usually makes results worse at low order latency, but not at every point. The differences are of similar size to the noise between neighbouring latencies, and the data is one day.
 
 ## Design notes (why)
 
