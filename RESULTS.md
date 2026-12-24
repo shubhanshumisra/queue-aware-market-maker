@@ -10,7 +10,7 @@ same output); the C++ replay processes ~0.93 M LOBSTER events/s per thread.
 |---|---|---|
 | LOBSTER AMZN, MSFT 2012-06-21, level 10 | true L3: message file (add / partial cancel / delete / visible exec / hidden exec / halt, with order ids, ns timestamps) + orderbook file (10 levels after every message) | `lobsterdata.com/info/DataSamples.php` is now a React app that gates the zips behind an academic-e-mail request form; byte-identical copies live in public GitHub repos as Git-LFS objects: `kpetridis24/lobsim` (AMZN), `Clydexy/Distributed-DeepLOB` (MSFT), fetched by `scripts/fetch_data.sh`. AAPL/GOOG/INTC mirrors found were truncated or missing. |
 | Bitstamp BTC-USD live | true L3: `live_orders_btcusd` (order_created / changed / deleted with ids) + `live_trades_btcusd`, plus REST `order_book?group=2` snapshots (every order with its id) every 5 min | `scripts/record_bitstamp_l3.py`, recorded 2026-12-21 07:33-07:45 IST. The recorder stalled after 11.5 min (socket stopped delivering; killed), so the window is 687 s, not the 20 min intended. |
-| Binance BTCUSDT live | L2: `btcusdt@depth@100ms` diffs + `btcusdt@trade`, REST `depth?limit=1000` snapshots every 5 min | `scripts/record_binance_l2.py`, 2026-12-21 07:08-07:32 IST (1409.7 s). Binance publishes no L3 / order-id feed, so the resume's "Binance L3" must read "Binance L2 diffs + trades". |
+| Binance BTCUSDT live | L2: `btcusdt@depth@100ms` diffs + `btcusdt@trade`, REST `depth?limit=1000` snapshots every 5 min | `scripts/record_binance_l2.py`, 2026-12-21 07:08-07:32 IST (1409.7 s). Binance publishes no L3 / order-id feed, so this data is "Binance L2 diffs + trades". |
 | Binance BTCUSDT aggTrades 2026-12-19 | real full-day trades | `data.binance.vision` daily zip |
 | Coinbase Exchange `full` channel | (not used) | the `full` / `level3` websocket channels now require authentication ("level2, level3, and full channels now require authentication"); only the REST level-3 snapshot is still public, which is useless without the stream. |
 
@@ -153,14 +153,14 @@ adverse-selection horizon 2 s, warm-up 60 s per session. Fees: NASDAQ add/remove
 share) for LOBSTER, Binance VIP9 (1.2 / 2.4 bps) for both crypto feeds (a VIP0 run is included for
 reference: at 10 bps maker the fee alone, -$253 over 3,924 fills, is 100x the spread capture).
 
-## Placeholders in the resume bullets
+## Measured values
 
 * events/day: 269,748 (AMZN) and 668,765 (MSFT) L3 messages per trading day on the LOBSTER sample;
   40.3 M/day Bitstamp L3 events and 33.8 M/day Binance L2-diff+trade events, both **extrapolated** from
   short recordings (11.5 min and 23.5 min, Monday early UTC, a quiet period); 1,008,437 real aggregated
-  trades on Binance BTCUSDT on 2026-12-19. The resume's "40M events/day" is in the measured range only
-  for the Bitstamp L3 feed and the Binance L2 feed; for Binance it is L2, not L3.
-* x, y (PnL fell x% past y us): pooled over the 12 LOBSTER sessions (the only feeds whose timestamps
+  trades on Binance BTCUSDT on 2026-12-19. A figure of about 40 M events/day applies only
+  to the Bitstamp L3 and Binance L2 feeds, not to any Binance L3 data.
+* Latency sweep: pooled over the 12 LOBSTER sessions (the only feeds whose timestamps
   resolve microseconds), PnL fell 37% from -$2,493 at 10 us to -$3,419 at 5 ms; the latency cost at 5 ms
   ($926) is 81% of the 10 us spread capture ($1,148). The cost is within noise of zero up to 42 us
   (-15%..+13%), is 50% of the 5 ms cost at **y = 97 us** (bootstrap over sessions: median 99 us, 10-90%
@@ -169,12 +169,12 @@ reference: at 10 bps maker the fee alone, -$253 over 3,924 fills, is 100x the sp
   PnL at 5 ms than at 10 us. On the two crypto feeds nothing changes below ~1 ms because Bitstamp
   timestamps are milliseconds and Binance diffs are 100 ms batches, so sub-ms latency is not resolvable
   there (reported, not pooled).
-* n (replayed sessions): 15 sessions in total = 12 LOBSTER hourly sessions (6 per symbol, 09:30-15:30;
+* Replayed sessions: 15 sessions in total = 12 LOBSTER hourly sessions (6 per symbol, 09:30-15:30;
   the last 30 min of the day is dropped as a half window) + 2 Binance 11.7 min windows + 1 Bitstamp 11.5
   min window; 14 latencies each = 210 replays. Kill switch: 8 activations at 10 us (4 inventory, 4
   stale-feed, 0 drawdown), 112 over all 210 replays.
 
-## Caveats (what differs from the bullets)
+## Caveats
 
 1. **The strategy is not profitable** on this data at any latency: adverse selection over 2 s
    (AMZN: ~-$2,770 over 6 sessions vs +$1,015 spread capture) dominates. The latency frontier is

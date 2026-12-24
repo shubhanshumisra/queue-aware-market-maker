@@ -59,29 +59,26 @@ make results               # verification JSON, latency sweeps on 4 threads, plo
 Single runs: `./cpp/build/mm replay --lobster <msg.csv> --book <orderbook.csv> --latency-us 100
 --start-sec 36000 --end-sec 39600` or `./cpp/build/mm sweep ... --latencies-us 10,100,1000 --split-sec 3600`.
 
-## Resume bullets with the measured values
+## Results summary
 
-* Rebuilt the limit order book from L3 feeds in C++ with a nanosecond event clock and deterministic
-  replay: LOBSTER NASDAQ L3 (269,748 and 668,765 messages per trading day for AMZN / MSFT 2012-06-21),
-  live Bitstamp BTC-USD L3 (40.3 M order events/day, extrapolated from an 11.5 min recording) and live
-  Binance BTCUSDT L2 diffs + trades (33.8 M events/day, extrapolated from 23.5 min; Binance publishes no
-  L3 feed, see caveats). The rebuilt book equals the LOBSTER orderbook file on all 10 levels after every
-  one of 938,513 messages, and equals later Bitstamp (8,006 / 7,977 orders by id) and Binance (top-200
-  levels) REST snapshots exactly.
-* Avellaneda-Stoikov quoting with queue-position tracking (exact with order ids, pro-rata on L2),
-  online sigma / kappa, VPIN adverse-selection gating, inventory skew and exchange fee tiers.
-* Latency-PnL frontier over 12 replayed LOBSTER sessions, latency swept 10 us -> 5 ms (14 points):
-  PnL fell 37% (-$2,493 -> -$3,419), a latency cost equal to 81% of the 10 us spread capture; the cost
-  is ~0 up to ~70 us and reaches half of its 5 ms value at **97 us** (bootstrap over sessions: 80-358 us).
-  Stale-quote crossings rise from 1.8% to 7.1% of fills. Empirical fill probability vs queue-ahead
-  measured on 14,961 placements (LOBSTER) + 169 (Bitstamp) + 3,872 (Binance).
-* PnL attribution into spread capture, adverse selection (2 s), inventory cost and fees per session;
-  risk kill-switch over 15 replayed sessions (8 activations at 10 us: 4 inventory, 4 stale-feed;
-  112 over all 210 replays).
+Details and caveats are in [RESULTS.md](RESULTS.md). **The strategy loses money at every latency tested**, so these results measure the cost of latency, not a profitable strategy.
 
-The strategy itself loses money on this data at every latency (adverse selection of ~2.5 ticks/share
-over 2 s on AMZN exceeds the captured half-spread): the bullets report the measured latency *cost*, not
-a profitable strategy. See RESULTS.md for the honest version of each claim.
+- Order book rebuilt from LOBSTER NASDAQ L3 data (AMZN, MSFT, 2012-06-21), a Bitstamp L3 recording (11.5 min) and a Binance L2 recording (23.5 min).
+- LOBSTER match: 100% on all 10 levels **when the book is resynchronised from the LOBSTER orderbook file**, needed because level-10 data omits activity outside the window. Without resync: AMZN 93.38%, MSFT 99.76% across all levels; 100% at the best price for both.
+- Latency sweep over 12 LOBSTER sessions, 10 us to 5 ms: PnL went from -$2,493 to -$3,419, but not steadily. The half-cost point of 97 us is uncertain (bootstrap range 80-358 us).
+- Strategy settings were tuned on the same two LOBSTER days that are reported; there is no out-of-sample day.
+- Latency is applied to outgoing orders only; market data is assumed to arrive instantly.
+- Fill probability does not fall smoothly as the queue ahead grows. This has not been explained.
+
+## Updates
+
+Original project by Shubhanshu Mishra. Changes in this copy (December 2026) are **documentation only**; no code or results changed.
+
+- Replaced the previous summary bullets with a results summary that states its limits.
+- The 100% book match now says it depends on resynchronisation, with the figures without it.
+- The 97 us latency figure now shows its uncertainty and that PnL does not fall steadily.
+- Noted the in-sample tuning, the one-way latency model, the short live recordings and the unexplained fill curve.
+- Removed resume wording from `RESULTS.md`.
 
 ## Design notes (why)
 
