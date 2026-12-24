@@ -72,7 +72,7 @@ Details and caveats are in [RESULTS.md](RESULTS.md). **The strategy loses money 
 
 ## Updates
 
-Original project by Shubhanshu Mishra. Changes in this copy (December 2026):
+Changes made in December 2026, after the first version:
 
 ### Problems before and their effect
 
