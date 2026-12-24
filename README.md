@@ -74,6 +74,18 @@ Details and caveats are in [RESULTS.md](RESULTS.md). **The strategy loses money 
 
 Original project by Shubhanshu Mishra. Changes in this copy (December 2026):
 
+### Problems before and their effect
+
+| Problem before | Effect | Now |
+|---|---|---|
+| `std::max` mixed two integer types | The project did not compile with GCC on Linux | Builds |
+| Only order latency was modelled | The effect of slow market data could not be measured | `--feed-latency-us` adds it |
+| The 100% book match did not say it used the answer file to resynchronise | Accuracy looked better than the 93.38% AMZN figure without it | Both figures are shown |
+| The 97 us latency figure was given without its uncertainty | A noisy result looked precise | The range and uneven curve are stated |
+| In-sample tuning was mentioned only deep in `RESULTS.md` | A reader of the README could miss that there is no out-of-sample test | Stated in the results summary |
+
+### Details
+
 **Code**
 
 - **Market-data latency.** New `--feed-latency-us` option (`ReplayConfig::feed_latency_ns`, default 0). A decision uses the book as it was that long before the order is sent. Own fills are still known immediately. Because of this, feed and order delay simply add up for quotes.
