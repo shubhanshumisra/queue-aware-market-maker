@@ -98,7 +98,7 @@ struct Engine {
         res.fills++;
         if (maker) res.maker_fills++; else res.taker_fills++;
         res.filled_qty += qty;
-        res.max_abs_inventory = std::max(res.max_abs_inventory, std::llabs(inventory));
+        res.max_abs_inventory = std::max(res.max_abs_inventory, std::abs(inventory));
         Fill f{ts, side, px, qty, last_mid2.value_or(2 * px), maker};
         horizon_pending.push_back(f);
     }
@@ -133,7 +133,7 @@ struct Engine {
             Side s = inventory > 0 ? Side::Ask : Side::Bid;  // sell if long
             auto px = s == Side::Ask ? book.best_bid() : book.best_ask();
             if (!px) return;
-            Qty q = std::llabs(inventory);
+            Qty q = std::abs(inventory);
             record_fill(ts, s, *px, q, false);
             return;
         }
@@ -263,7 +263,7 @@ struct Engine {
                 if (target_valid[i]) { send({Action::Pull, ts, (Side)i, 0, 0}); target_valid[i] = false; res.pulls_sent++; }
                 continue;
             }
-            if (target_valid[i] && std::llabs(qs[i].px - last_target[i]) < sc.min_requote_ticks * meta.tick_units) continue;
+            if (target_valid[i] && std::abs(qs[i].px - last_target[i]) < sc.min_requote_ticks * meta.tick_units) continue;
             send({Action::Quote, ts, (Side)i, qs[i].px, sc.quote_qty});
             last_target[i] = qs[i].px; target_valid[i] = true;
             res.quotes_sent++;
@@ -318,7 +318,7 @@ struct Engine {
                 res.max_drawdown = std::max(res.max_drawdown, peak_equity - equity);
                 if (cfg.equity_sample_ns > 0 && e.ts - last_equity_sample >= cfg.equity_sample_ns) { res.equity.emplace_back(e.ts, equity); last_equity_sample = e.ts; }
                 if (!killed(e.ts) && !flatten_pending) {
-                    if (std::llabs(inventory) > sc.max_inventory) kill(e.ts, res.kills_inventory);
+                    if (std::abs(inventory) > sc.max_inventory) kill(e.ts, res.kills_inventory);
                     else if (peak_equity - equity > sc.max_drawdown) kill(e.ts, res.kills_drawdown);
                     else {
                         bool top_changed = !last_mid2_dec || *last_mid2_dec != *mid;
