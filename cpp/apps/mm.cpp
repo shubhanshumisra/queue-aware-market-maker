@@ -2,7 +2,7 @@
 //   mm verify-lobster  --msg M.csv --book B.csv [--levels 10]
 //   mm verify-snapshot --events E.csv --snap0 S0.csv --snap1 S1.csv
 //   mm count           (--lobster M.csv | --events E.csv)
-//   mm replay          <feed args> --latency-us N [--start-sec S --end-sec E] [--json out.json]
+//   mm replay          <feed args> --latency-us N [--feed-latency-us M] [--start-sec S --end-sec E] [--json out.json]
 //   mm sweep           <feed args> --latencies-us 10,16,... --split-sec 3600 --threads 4 --out results/prefix
 // feed args: --lobster M.csv --fees NASDAQ  |  --events E.csv [--l2] --price-scale P --qty-scale Q --tick T --fees VIP0
 #include <algorithm>
@@ -213,6 +213,7 @@ ReplayConfig make_cfg(const Args& a, const Feed& f, Ts latency_ns, Ts start, Ts 
     c.meta = f.meta;
     c.strat = strat_from(a, f);
     c.latency_ns = latency_ns;
+    c.feed_latency_ns = (Ts)(a.num("feed-latency-us", 0) * 1e3);
     c.session_start = start;
     c.session_end = end;
     c.warmup_ns = (Ts)(a.num("warmup-sec", 60) * 1e9);

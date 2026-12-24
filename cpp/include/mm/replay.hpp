@@ -16,6 +16,7 @@ struct ReplayConfig {
     FeedMeta meta;
     StrategyConfig strat;
     Ts latency_ns = 10'000;        // strategy->exchange one-way latency: decisions take effect this much later
+    Ts feed_latency_ns = 0;        // exchange->strategy delay: a decision uses the book as of this long before it is sent
     Ts session_start = 0;          // quote only inside [start, end); events before build the book
     Ts session_end = INT64_MAX;
     Ts warmup_ns = 60'000'000'000; // no quoting for this long after session_start (estimators warm up)

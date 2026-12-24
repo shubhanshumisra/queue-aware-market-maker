@@ -227,7 +227,9 @@ struct Engine {
         }
     }
 
-    void send(Action a) { a.effect_ts += cfg.latency_ns; pending.push_back(a); }
+    // A decision made on the state at time t reaches the exchange after both delays.
+    // Our own fills are still known immediately.
+    void send(Action a) { a.effect_ts += cfg.feed_latency_ns + cfg.latency_ns; pending.push_back(a); }
 
     void kill(Ts ts, int& counter) {
         res.kills++; counter++;

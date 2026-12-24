@@ -127,3 +127,27 @@ TEST(Queue, AttributionIdentityAndKillSwitch) {
     EXPECT_EQ(r.maker_fills, 1);
     EXPECT_LT(r.spread_capture, 0);  // the taker flatten crosses the spread: negative capture
 }
+
+// Market-data delay and order delay add up: what matters is when the quote lands.
+TEST(Queue, FeedLatencyDelaysWhenTheQuoteLands) {
+    auto evs = book_setup();
+    evs.push_back(ev(80, EvType::Exec, Side::Bid, 1000, 50, 1));
+    evs.push_back(ev(200, EvType::Add, Side::Bid, 1000, 25, 5));
+    evs.push_back(ev(600, EvType::Exec, Side::Bid, 1000, 30, 2));
+    evs.push_back(ev(700, EvType::Exec, Side::Bid, 1000, 20, 3));
+    evs.push_back(ev(800, EvType::Exec, Side::Bid, 1000, 10, 5));
+    evs.push_back(ev(900, EvType::Add, Side::Ask, 1003, 1, 6));
+    auto run = [&](Ts order_ns, Ts feed_ns) {
+        ReplayConfig c = base_cfg(order_ns);
+        c.feed_latency_ns = feed_ns;
+        c.fixed_bid = 1000;
+        return replay(evs, c, "t");
+    };
+    const ReplayResult order_only = run(100, 0), split = run(60, 40), fast = run(60, 0);
+    EXPECT_EQ(order_only.fills, split.fills);
+    EXPECT_EQ(order_only.filled_qty, split.filled_qty);
+    EXPECT_DOUBLE_EQ(order_only.pnl, split.pnl);
+    EXPECT_EQ(order_only.fill_prob.placements, split.fill_prob.placements);
+    // Landing before the t=80 execution (60) or after it (100) changes the queue joined.
+    EXPECT_NE(fast.fill_prob.placements, split.fill_prob.placements);
+}
